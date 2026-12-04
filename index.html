@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>우리 사이 리포트 · 카톡 대화 분석 (서버 전송 없음)</title>
+<meta name="description" content="카카오톡 대화 내보내기 파일로 관계 온도, 선톡 비율, 답장 속도, ㅋㅋ 온도를 분석해요. 대화는 서버로 가지 않고 내 폰·PC 브라우저 안에서만 분석됩니다.">
+<meta property="og:title" content="우리 사이 리포트 · 카톡 관계 온도 재기">
+<meta property="og:description" content="누가 먼저 연락할까? 답장은 누가 더 빠를까? 카톡 대화로 재는 우리 사이 온도. 대화는 서버로 가지 않아요.">
+<meta property="og:image" content="https://ediiekim86-rgb.github.io/talk/og.png">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#ff6b5b">
+<style>
+:root{--bg:#fff8f3;--card:#fff;--ink:#2a2220;--sub:#7a6d68;--line:#f0e3dc;--accent:#ff6b5b;--accent2:#ffb340;--blue:#4f7cff;--ok:#1f9d6a}
+@media (prefers-color-scheme:dark){:root{--bg:#171312;--card:#221c1a;--ink:#f6eee9;--sub:#b3a59f;--line:#3a302c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;line-height:1.55}
+.wrap{max-width:680px;margin:0 auto;padding:20px 16px 80px}
+h1{font-size:28px;line-height:1.3;margin:18px 0 8px;letter-spacing:-.5px}
+h2{font-size:19px;margin:0 0 12px;letter-spacing:-.3px}
+h3{font-size:15px;margin:16px 0 6px}
+p{margin:6px 0}
+.sub{color:var(--sub);font-size:14px}
+.badge{display:inline-block;background:#ffe4dd;color:#c2392b;border-radius:99px;padding:4px 10px;font-size:12px;font-weight:700}
+@media (prefers-color-scheme:dark){.badge{background:#4a2420;color:#ffb3a8}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin:14px 0;box-shadow:0 2px 10px rgba(0,0,0,.03)}
+.drop{border:2px dashed var(--accent);border-radius:18px;padding:28px 16px;text-align:center;cursor:pointer;background:var(--card)}
+.drop.on{background:#fff0eb}
+.btn{display:inline-block;border:0;border-radius:12px;padding:13px 18px;font-size:16px;font-weight:700;cursor:pointer;background:var(--accent);color:#fff;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+.btn.small{padding:8px 12px;font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--bg);border-radius:14px;padding:12px}
+.stat b{display:block;font-size:22px}
+.stat span{font-size:13px;color:var(--sub)}
+.bar{height:12px;border-radius:99px;background:var(--line);overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.temp{font-size:56px;font-weight:800;letter-spacing:-2px;color:var(--accent)}
+.type{font-size:22px;font-weight:800}
+.tabs{display:flex;gap:6px;margin:10px 0}
+.tabs button{flex:1;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:9px 4px;font-size:14px;cursor:pointer}
+.tabs button.on{border-color:var(--accent);color:var(--accent);font-weight:700}
+.guide ol{padding-left:20px;margin:6px 0}
+.guide li{margin:4px 0}
+.lock{position:relative;overflow:hidden}
+.lock .blur{filter:blur(6px);pointer-events:none;user-select:none;opacity:.7}
+.lock .over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;background:linear-gradient(180deg,rgba(255,255,255,0),var(--card) 55%)}
+@media (prefers-color-scheme:dark){.lock .over{background:linear-gradient(180deg,rgba(34,28,26,0),var(--card) 55%)}}
+.heat{display:grid;grid-template-columns:28px repeat(24,1fr);gap:2px;font-size:10px;color:var(--sub)}
+.heat div{aspect-ratio:1;border-radius:3px}
+.heat .lb{aspect-ratio:auto;display:flex;align-items:center}
+.list{margin:0;padding:0;list-style:none}
+.list li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.list li:last-child{border:0}
+.chips span{display:inline-block;background:var(--bg);border-radius:99px;padding:4px 10px;margin:3px 3px 0 0;font-size:13px}
+.months{display:flex;align-items:flex-end;gap:3px;height:120px;margin-top:8px}
+.months div{flex:1;background:var(--accent);border-radius:4px 4px 0 0;min-height:2px;position:relative}
+.foot{font-size:12px;color:var(--sub);margin-top:30px}
+input[type=text]{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font-size:15px;background:var(--bg);color:var(--ink)}
+.hide{display:none}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2a2220;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:.3s;pointer-events:none}
+.toast.on{opacity:1}
+.who{display:flex;justify-content:space-between;font-size:13px;color:var(--sub);margin-top:4px}
+canvas{max-width:100%;border-radius:14px}
+.rank li b{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="intro">
+  <span class="badge">🔒 대화는 서버로 가지 않아요</span>
+  <h1>우리 사이,<br>카톡으로 온도 재기 🌡️</h1>
+  <p class="sub">누가 먼저 연락할까? 답장은 누가 더 빠를까? ㅋㅋ는 누가 더 길게 칠까? 카톡 대화 내보내기 파일 하나로 둘 사이(또는 단톡방)를 숫자로 보여 드려요.</p>
+
+  <label class="drop" id="drop">
+    <input type="file" id="file" accept=".txt,.csv,.zip,text/plain" class="hide">
+    <div style="font-size:36px">💬</div>
+    <b>카톡 대화 파일 선택하기</b>
+    <p class="sub">.txt · .csv · .zip 모두 돼요 · 분석은 이 기기 안에서만</p>
+  </label>
+  <div class="row" style="justify-content:center;margin-top:10px">
+    <button class="btn ghost small" id="demo">예시 대화로 먼저 보기</button>
+  </div>
+
+  <div class="card guide">
+    <h2>대화 파일 꺼내는 법 (1분)</h2>
+    <div class="tabs"><button class="on" data-g="and">안드로이드</button><button data-g="ios">아이폰</button><button data-g="pc">PC·맥</button></div>
+    <div id="g-and"><ol><li>대화방 오른쪽 위 <b>≡</b> → 아래쪽 <b>⚙️ 설정</b></li><li><b>대화 내용 내보내기</b> → <b>텍스트만 보내기</b></li><li>내 파일에 저장(또는 나에게 보내기) 후 위 버튼으로 선택</li></ol></div>
+    <div id="g-ios" class="hide"><ol><li>대화방 오른쪽 위 <b>≡</b> → <b>⚙️ 설정</b></li><li><b>대화 내용 내보내기</b> → <b>텍스트 메시지만 보내기</b></li><li><b>'파일'에 저장</b> 후 위 버튼으로 선택 (zip이어도 괜찮아요)</li></ol></div>
+    <div id="g-pc" class="hide"><ol><li>PC 카톡: 대화방 <b>≡</b> → <b>대화 내용 → 대화 내보내기</b> (.txt)</li><li>맥 카톡: 대화방에서 <b>⌘S</b> 또는 메뉴 <b>대화 내보내기</b> (.csv)</li><li>저장한 파일을 위 버튼으로 선택</li></ol></div>
+    <p class="sub">🔒 파일은 업로드되지 않아요. 이 페이지는 인터넷 연결을 끊어도 분석이 됩니다.</p>
+  </div>
+
+  <div class="card">
+    <h2>무엇을 알려 주나요?</h2>
+    <div class="grid2">
+      <div class="stat"><b>🌡️ 관계 온도</b><span>대화량·속도·균형으로 0~100℃</span></div>
+      <div class="stat"><b>🙋 선톡 비율</b><span>먼저 말 거는 쪽은 누구?</span></div>
+      <div class="stat"><b>⚡ 답장 속도</b><span>각자 평균 몇 분 만에?</span></div>
+      <div class="stat"><b>🧩 관계 유형</b><span>티키타카형? 짝사랑형?</span></div>
+    </div>
+    <p class="sub" style="margin-top:10px">상세 리포트(유료)에는 시간대 히트맵, 월별 추이, ㅋㅋ 온도, 애정 표현, 읽씹 기록, 자주 쓰는 말, 대화 끝내는 사람 등 20개 항목이 더 있어요.</p>
+  </div>
+</section>
+
+<section id="result" class="hide"></section>
+
+<p class="foot">재미로 보는 통계예요. 실제 마음을 판정하지 않아요. 대화 파일은 브라우저 메모리에서만 읽고 저장·전송하지 않습니다. 잠금 해제 키만 이 기기에 저장돼요.</p>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===== 설정 ===== */
+const GUMROAD_PRODUCT_ID = "a-KulPNz9o22l7qMJya4dA==";
+const GUMROAD_URL = "https://ediiekim.gumroad.com/l/talk-report";
+const PRICE_TEXT = "$2.99 (약 4,000원)";
+
+/* ===== 유틸 ===== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct = (a,b) => b ? Math.round(a/b*100) : 0;
+const toast = m => { const t=$('#toast'); t.textContent=m; t.classList.add('on'); setTimeout(()=>t.classList.remove('on'),2200); };
+const fmtMin = m => { if(m==null||isNaN(m)) return '-'; if(m<1) return Math.max(1,Math.round(m*60))+'초'; if(m<60) return Math.round(m)+'분'; const h=m/60; return h<24 ? (Math.round(h*10)/10)+'시간' : (Math.round(h/24*10)/10)+'일'; };
+const median = a => { if(!a.length) return null; const s=[...a].sort((x,y)=>x-y), k=s.length>>1; return s.length%2 ? s[k] : (s[k-1]+s[k])/2; };
+const DAYS = ['일','월','화','수','목','금','토'];
+const COLORS = ['#ff6b5b','#4f7cff','#ffb340','#1f9d6a','#a259ff','#ff4fa3','#00a6c8','#8a6d3b'];
+
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('on'));b.classList.add('on');['and','ios','pc'].forEach(k=>$('#g-'+k).classList.toggle('hide',k!==b.dataset.g));});
+
+/* ===== 파싱 ===== */
+function h24(ap,h){ h=+h; if(ap==='오후'||ap==='PM'){ if(h<12) h+=12; } else if(ap==='오전'||ap==='AM'){ if(h===12) h=0; } return h; }
+const MON = {January:0,February:1,March:2,April:3,May:4,June:5,July:6,August:7,September:8,October:9,November:10,December:11};
+function parseCSVLine(line){ const out=[]; let cur='',q=false; for(let i=0;i<line.length;i++){const c=line[i]; if(q){ if(c==='"'){ if(line[i+1]==='"'){cur+='"';i++;} else q=false; } else cur+=c; } else { if(c==='"') q=true; else if(c===','){out.push(cur);cur='';} else cur+=c; } } out.push(cur); return out; }
+
+function parseChat(text){
+  text = text.replace(/^﻿/,'').replace(/\r\n?/g,'\n');
+  const lines = text.split('\n');
+  const msgs = []; let cur=null; let day=null; let title='';
+  const first = lines.slice(0,3).join(' ');
+  const tm = first.match(/^(.+?) 님과 카카오톡 대화/) || first.match(/^(.+?) \d+ 카카오톡 대화/) || first.match(/^Talk_.*$/);
+  if(tm && tm[1]) title = tm[1];
+  // Mac CSV
+  if(/^\s*"?Date"?,"?User"?,"?Message"?/i.test(lines[0]) || /^"?\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}"?,/.test(lines[0]||'') || /^"?\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}"?,/.test(lines[1]||'')){
+    let buf='';
+    const rows=[];
+    for(const ln of lines){ if(/^"?\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}"?,/.test(ln)){ if(buf) rows.push(buf); buf=ln; } else if(buf){ buf+='\n'+ln; } }
+    if(buf) rows.push(buf);
+    for(const r of rows){ const f=parseCSVLine(r); const m=f[0].match(/(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})/); if(!m||f.length<3) continue; msgs.push({t:new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5],+m[6]),u:f[1].trim(),m:f.slice(2).join(',')}); }
+    return {title,msgs};
+  }
+  const reHdrPC = /^-{3,}\s*(\d{4})년 (\d{1,2})월 (\d{1,2})일 .*?-{3,}\s*$/;
+  const reHdrMob = /^(\d{4})년 (\d{1,2})월 (\d{1,2})일 [월화수목금토일]요일\s*$/;
+  const reHdrEn = /^-{3,}\s*\w+day, (\w+) (\d{1,2}), (\d{4})\s*-{3,}\s*$/;
+  const rePC = /^\[(.+?)\] \[(오전|오후) (\d{1,2}):(\d{2})\] ?(.*)$/;
+  const rePCen = /^\[(.+?)\] \[(\d{1,2}):(\d{2}) (AM|PM)\] ?(.*)$/;
+  const reAnd = /^(\d{4})년 (\d{1,2})월 (\d{1,2})일 (오전|오후) (\d{1,2}):(\d{2}), (.+?) : ?(.*)$/;
+  const reIOS = /^(\d{4})\. ?(\d{1,2})\. ?(\d{1,2})\.? (?:(오전|오후) )?(\d{1,2}):(\d{2}),? (.+?) : ?(.*)$/;
+  const reEn = /^(\w+) (\d{1,2}), (\d{4}),? (?:at )?(\d{1,2}):(\d{2}) ?(AM|PM),? (.+?) : ?(.*)$/;
+  const reSysDate = /^(\d{4})(년 |\. ?)\d{1,2}(월 |\. ?)\d{1,2}/;
+  let m;
+  for(const raw of lines){
+    const ln = raw;
+    if(!ln.trim()){ if(cur) cur.m+='\n'; continue; }
+    if((m=ln.match(reHdrPC))||(m=ln.match(reHdrMob))){ day=[+m[1],+m[2]-1,+m[3]]; cur=null; continue; }
+    if((m=ln.match(reHdrEn))){ day=[+m[3],MON[m[1]]??0,+m[2]]; cur=null; continue; }
+    if((m=ln.match(reAnd))){ cur={t:new Date(+m[1],m[2]-1,+m[3],h24(m[4],m[5]),+m[6]),u:m[7].trim(),m:m[8]}; msgs.push(cur); continue; }
+    if((m=ln.match(reIOS))){ cur={t:new Date(+m[1],m[2]-1,+m[3],m[4]?h24(m[4],m[5]):+m[5],+m[6]),u:m[7].trim(),m:m[8]}; msgs.push(cur); continue; }
+    if((m=ln.match(reEn)) && MON[m[1]]!=null){ cur={t:new Date(+m[3],MON[m[1]],+m[2],h24(m[6],m[4]),+m[5]),u:m[7].trim(),m:m[8]}; msgs.push(cur); continue; }
+    if(day && (m=ln.match(rePC))){ cur={t:new Date(day[0],day[1],day[2],h24(m[2],m[3]),+m[4]),u:m[1].trim(),m:m[5]}; msgs.push(cur); continue; }
+    if(day && (m=ln.match(rePCen))){ cur={t:new Date(day[0],day[1],day[2],h24(m[4],m[2]),+m[3]),u:m[1].trim(),m:m[5]}; msgs.push(cur); continue; }
+    if(reSysDate.test(ln)){ cur=null; continue; } // 입장/퇴장 등 시스템 줄
+    if(/^(저장한 날짜|Date Saved)\s*:/.test(ln) || /님과 카카오톡 대화$/.test(ln) || /카카오톡 대화$/.test(ln)) continue;
+    if(cur) cur.m += '\n'+ln;
+  }
+  msgs.forEach(x=>x.m=x.m.replace(/\n+$/,''));
+  return {title,msgs};
+}
+
+/* ===== 분석 ===== */
+const AFFECT = ['보고싶','보고 싶','좋아','사랑','귀여','고마','이뻐','예뻐','최고','자기','잘자','굿밤','보고파','❤','♥','💕','😘','🥰'];
+const SORRY = ['미안','죄송','ㅈㅅ'];
+const STOP = new Set(['그리고','그래서','근데','그런데','그냥','진짜','너무','이거','저거','그거','아니','이제','나도','나는','너는','우리','오늘','내일','지금','그럼','그래','네네','응응','ㅇㅇ','ㅇㅋ','사진','이모티콘','동영상','파일','삭제된','메시지입니다','보이스톡','페이스톡','있어','없어','했어','하는','하고','해서','하면','같아','같은','것도','거야','건데','는데','있는','없는','아직','정도','그게','이게','저게','나중에','혹시','완전','많이','조금','계속','다시','어제','이번','혹은','좀','다들','그건','이건','뭐야','뭐해','언제','어디','어떻게','https','http','www','com']);
+const isPhoto = s => /^(사진|사진 \d+장|동영상|Photo|Video|<사진 읽지 않음>|<동영상 읽지 않음>)$/.test(s.trim());
+const isEmo = s => /^(이모티콘|Emoticon|\(이모티콘\))$/.test(s.trim());
+const isDeleted = s => /삭제된 메시지입니다|This message was deleted/.test(s);
+
+function analyze(parsed){
+  let msgs = parsed.msgs.filter(x=>x.u && !isNaN(x.t)).sort((a,b)=>a.t-b.t);
+  if(msgs.length<20) return null;
+  const users = {};
+  msgs.forEach(x=>{ (users[x.u] ||= {n:0,chars:0,photo:0,emo:0,del:0,kk:0,kkLen:0,hh:0,q:0,aff:0,sorry:0,night:0,starts:0,ends:0,replies:[],longMsg:0,words:{},burstMax:0}).n++; });
+  let names = Object.keys(users).sort((a,b)=>users[b].n-users[a].n);
+  // 너무 적게 말한 사람(1%) 제외는 하지 않고 표시만 상위로
+  const heat = Array.from({length:7},()=>Array(24).fill(0));
+  const byMonth = {}; const byDay = {};
+  const GAP = 6*60; // 6시간 이상 공백이면 새 대화
+  let prev=null, burst=0, maxGap={min:0}; const ghosts=[];
+  for(const x of msgs){
+    const U = users[x.u]; const s = x.m||'';
+    const h = x.t.getHours(), d = x.t.getDay();
+    heat[d][h]++;
+    const mk = x.t.getFullYear()+'.'+String(x.t.getMonth()+1).padStart(2,'0'); byMonth[mk]=(byMonth[mk]||0)+1;
+    const dk = mk+'.'+String(x.t.getDate()).padStart(2,'0'); byDay[dk]=(byDay[dk]||0)+1;
+    if(h<5) U.night++;
+    if(isPhoto(s)) U.photo++; else if(isEmo(s)) U.emo++; else if(isDeleted(s)) U.del++;
+    else {
+      U.chars += s.length; if(s.length>=80) U.longMsg++;
+      const kks = s.match(/[ㅋㅎ]{2,}/g)||[]; kks.forEach(k=>{ if(k[0]==='ㅋ'){U.kk++;U.kkLen+=k.length;} else U.hh++; });
+      if(/[?？]/.test(s)) U.q++;
+      if(AFFECT.some(w=>s.includes(w))) U.aff++;
+      if(SORRY.some(w=>s.includes(w))) U.sorry++;
+      for(let w of s.split(/[\s.,!?~…"'()\[\]{}<>:;\/\\|·^*+=_-]+/)){
+        w = w.replace(/(은|는|이|가|을|를|에|에서|도|요|야|만|랑|이랑|한테|으로|로|의|임|함|고|죠|지|네|여|용)$/,'');
+        if(w.length<2 || w.length>10 || STOP.has(w) || /^[ㅋㅎㅠㅜㄱ-ㅎㅏ-ㅣ\d]+$/.test(w) || /^[a-z]$/i.test(w)) continue;
+        U.words[w]=(U.words[w]||0)+1;
+      }
+    }
+    if(!prev || (x.t-prev.t)/60000 >= GAP){ U.starts++; if(prev) users[prev.u].ends++; burst=1; }
+    else if(prev.u!==x.u){ const gm=(x.t-prev.t)/60000; U.replies.push(gm); if(gm>maxGap.min){} burst=1; if(gm>=120) ghosts.push({who:x.u,to:prev.u,min:gm,t:prev.t}); }
+    else { burst++; }
+    if(burst>U.burstMax) U.burstMax=burst;
+    prev=x;
+  }
+  if(prev) users[prev.u].ends++;
+  const total = msgs.length;
+  const first = msgs[0].t, last = msgs[msgs.length-1].t;
+  const days = Math.max(1, Math.round((last-first)/86400000)+1);
+  const activeDays = Object.keys(byDay).length;
+  names.forEach(n=>{ const U=users[n]; U.med = median(U.replies); U.share=U.n/total; U.topWords=Object.entries(U.words).sort((a,b)=>b[1]-a[1]).slice(0,10); delete U.words; });
+  ghosts.sort((a,b)=>b.min-a.min);
+  const topDays = Object.entries(byDay).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const months = Object.entries(byMonth).sort();
+  const res = {title:parsed.title,names,users,total,first,last,days,activeDays,heat,months,topDays,ghosts:ghosts.slice(0,3),group:names.length>2};
+  scoreIt(res);
+  return res;
+}
+
+function scoreIt(r){
+  const [a,b] = r.names; const A=r.users[a], B=r.users[b]||{n:0,starts:0,med:null,kk:0,aff:0,night:0};
+  const perDay = r.total/r.days;
+  const freq = Math.min(1, Math.log10(1+perDay)/Math.log10(1+150));          // 하루 150개면 만점
+  const bal = 1 - Math.abs(A.n-B.n)/Math.max(1,A.n+B.n);                         // 말 수 균형
+  const st = (A.starts+B.starts)? 1-Math.abs(A.starts-B.starts)/(A.starts+B.starts) : .5; // 선톡 균형
+  const meds = [A.med,B.med].filter(v=>v!=null); const mm = meds.length? meds.reduce((x,y)=>x+y,0)/meds.length : 60;
+  const speed = Math.max(0, 1 - Math.log10(1+mm)/Math.log10(1+240));             // 4시간이면 0
+  const fun = Math.min(1, ((A.kk+B.kk)+(A.aff+B.aff)*2)/Math.max(1,r.total)*2.2);
+  const act = r.activeDays/r.days;
+  let score = 100*(.25*freq+.15*bal+.15*st+.2*speed+.15*fun+.1*act);
+  r.temp = Math.max(3, Math.min(99.9, Math.round(score*10)/10));
+  r.mm = mm;
+  if(r.group){ r.type = {name:'단톡방 분석', line:'누가 수다왕이고 누가 선톡왕인지 순위를 매겨 봤어요.'}; return; }
+  const sa = A.starts/(A.starts+B.starts||1);
+  const leader = sa>=.5? a : b, leadShare = Math.max(sa,1-sa);
+  const nightR = (A.night+B.night)/r.total;
+  const avgLen = (A.chars+B.chars)/Math.max(1,(A.n+B.n));
+  let t;
+  if(r.temp>=70 && leadShare<.62 && mm<6) t={name:'티키타카형 🔥',line:'말하면 바로 받아치는 사이. 선톡도 반반, 답장도 빨라요.'};
+  else if(leadShare>=.72) t={name:'한쪽이 더 다가가는 형 🏃',line:`먼저 말 거는 건 거의 ${leader} 쪽이에요 (${Math.round(leadShare*100)}%).`};
+  else if(nightR>=.22) t={name:'밤의 대화형 🌙',line:'새벽 0~5시 대화가 많아요. 낮보다 밤에 더 가까운 사이.'};
+  else if((A.kk+B.kk)/r.total>.25) t={name:'찐친 수다형 🤣',line:'대화의 상당수가 ㅋㅋ로 끝나요. 웃음 코드가 맞는 사이.'};
+  else if(avgLen>=35) t={name:'신중한 장문형 ✍️',line:'한 번 보낼 때 길게, 생각해서 보내는 사이.'};
+  else if(r.temp<35) t={name:'미지근한 사이 🧊',line:'연락이 드문드문해요. 용건 위주의 대화가 많아요.'};
+  else t={name:'편안한 일상형 ☕',line:'적당한 속도, 적당한 양. 꾸준히 이어지는 대화예요.'};
+  r.type=t; r.leader=leader; r.leadShare=leadShare;
+}
+
+/* ===== 잠금 ===== */
+const LKEY='talkreport_license';
+const isUnlocked = () => !!localStorage.getItem(LKEY);
+async function verifyKey(key){
+  key = key.trim(); if(!key) return false;
+  try{
+    const body = new URLSearchParams({product_id:GUMROAD_PRODUCT_ID, license_key:key, increment_uses_count:'true'});
+    const r = await fetch('https://api.gumroad.com/v2/licenses/verify',{method:'POST',body});
+    const j = await r.json();
+    if(j.success && !j.purchase.refunded && !j.purchase.chargebacked && (j.uses||0) <= 20){ localStorage.setItem(LKEY,key); return true; }
+  }catch(e){}
+  return false;
+}
+
+/* ===== 렌더 ===== */
+let R=null, mask=false;
+const nm = n => { if(!mask) return n; const i=R.names.indexOf(n); return i<0? n : (R.group? '멤버'+(i+1) : (i===0?'A':'B')); };
+
+function render(){
+  const r=R, el=$('#result'); const [a,b]=r.names; const A=r.users[a], B=r.users[b];
+  const fmtD = d=>`${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}`;
+  let h = `<div class="row" style="justify-content:space-between"><button class="btn ghost small" id="back">← 다른 대화</button><label class="sub"><input type="checkbox" id="mask" ${mask?'checked':''}> 이름 가리기</label></div>`;
+  h += `<div class="card" style="text-align:center"><p class="sub">${esc(fmtD(r.first))} ~ ${esc(fmtD(r.last))} · ${r.days}일 · 메시지 ${r.total.toLocaleString()}개</p>
+    <div class="sub">${r.group? '단톡방 활기 온도':'우리 사이 온도'}</div><div class="temp">${r.temp}℃</div>
+    <div class="type">${esc(r.type.name)}</div><p class="sub">${esc(r.type.line)}</p></div>`;
+  if(!r.group){
+    const sA=A.starts, sB=B.starts, tot=sA+sB||1;
+    h += `<div class="card"><h2>🙋 먼저 말 거는 쪽</h2><div class="bar"><i style="width:${pct(sA,tot)}%;background:${COLORS[0]}"></i><i style="width:${pct(sB,tot)}%;background:${COLORS[1]}"></i></div>
+      <div class="who"><span>${esc(nm(a))} ${pct(sA,tot)}% (${sA}번)</span><span>${esc(nm(b))} ${pct(sB,tot)}% (${sB}번)</span></div>
+      <h3>💬 말한 양</h3><div class="bar"><i style="width:${pct(A.n,A.n+B.n)}%;background:${COLORS[0]}"></i><i style="width:${pct(B.n,A.n+B.n)}%;background:${COLORS[1]}"></i></div>
+      <div class="who"><span>${esc(nm(a))} ${A.n.toLocaleString()}개</span><span>${esc(nm(b))} ${B.n.toLocaleString()}개</span></div>
+      <h3>⚡ 답장 속도 (중간값)</h3><div class="grid2"><div class="stat"><b>${fmtMin(A.med)}</b><span>${esc(nm(a))}</span></div><div class="stat"><b>${fmtMin(B.med)}</b><span>${esc(nm(b))}</span></div></div></div>`;
+  } else {
+    const rk = (key,label,fmt=v=>v)=>{ const s=[...r.names].sort((x,y)=>(key(r.users[y])??-1)-(key(r.users[x])??-1)).slice(0,3); return `<li><span>${label}</span><span>${s.map((n,i)=>`${['🥇','🥈','🥉'][i]} ${esc(nm(n))}`).join(' ')}</span></li>`; };
+    h += `<div class="card"><h2>🏆 단톡방 어워드</h2><ul class="list rank">
+      ${rk(u=>u.n,'수다왕')}
+      ${rk(u=>u.starts,'선톡왕 (조용할 때 먼저 말 거는 사람)')}
+      ${rk(u=>u.med==null?null:-u.med,'답장 번개')}
+      </ul><p class="sub">참여 인원 ${r.names.length}명</p></div>`;
+  }
+  // 공유 카드
+  h += `<div class="card" style="text-align:center"><h2>📸 결과 카드</h2><canvas id="cv" width="1080" height="1350"></canvas>
+    <div class="row" style="justify-content:center;margin-top:10px"><button class="btn small" id="save">이미지 저장</button><button class="btn ghost small" id="share">링크 공유</button></div>
+    <p class="sub">카드에는 대화 내용이 들어가지 않아요. 이름이 싫으면 위에서 '이름 가리기'를 켜 주세요.</p></div>`;
+  // 상세
+  h += `<div class="card ${isUnlocked()?'':'lock'}" id="detail"><h2>📊 상세 리포트 · 20개 항목</h2>${isUnlocked()? detailHTML() : lockedHTML()}</div>`;
+  el.innerHTML = h;
+  $('#back').onclick=()=>{ $('#result').classList.add('hide'); $('#intro').classList.remove('hide'); R=null; window.scrollTo(0,0); };
+  $('#mask').onchange=e=>{ mask=e.target.checked; render(); };
+  $('#save').onclick=()=>{ const a=document.createElement('a'); a.download='우리사이리포트.png'; a.href=$('#cv').toDataURL('image/png'); a.click(); };
+  $('#share').onclick=async()=>{ const url=location.origin+location.pathname; const text=`우리 사이 온도 ${r.temp}℃ · ${r.type.name}\n너희도 재 봐 👉`; try{ const blob=await new Promise(res=>$('#cv').toBlob(res)); const f=new File([blob],'result.png',{type:'image/png'}); if(navigator.canShare&&navigator.canShare({files:[f]})) await navigator.share({files:[f],text:text+' '+url}); else if(navigator.share) await navigator.share({text,url}); else { await navigator.clipboard.writeText(text+' '+url); toast('링크를 복사했어요'); } }catch(e){} };
+  const ub=$('#unlockBtn'); if(ub) ub.onclick=async()=>{ ub.disabled=true; ub.textContent='확인 중…'; const ok=await verifyKey($('#key').value); if(ok){ toast('잠금 해제됐어요 🎉'); render(); $('#detail').scrollIntoView({behavior:'smooth'}); } else { ub.disabled=false; ub.textContent='잠금 해제'; toast('키를 확인하지 못했어요. 다시 확인해 주세요'); } };
+  drawCard();
+}
+
+function lockedHTML(){
+  return `<div class="blur">${fakeDetail()}</div><div class="over">
+    <div style="font-size:30px">🔒</div><b style="font-size:18px">상세 리포트 열기 · ${PRICE_TEXT}</b>
+    <p class="sub">시간대 히트맵 · 월별 추이 · 가장 뜨거웠던 날 · ㅋㅋ 온도 · 애정 표현 횟수 · 질문 많이 하는 쪽 · 새벽 대화 · 가장 길었던 답장 공백 · 대화 끝내는 쪽 · 연속 톡 기록 · 자주 쓰는 말 TOP 10 · 관계 해석 등</p>
+    <a class="btn" href="${GUMROAD_URL}" target="_blank" rel="noopener">키 받으러 가기</a>
+    <p class="sub" style="margin-top:12px">결제 후 이메일로 받은 라이선스 키를 넣어 주세요. 한 번 열면 다른 대화도 계속 볼 수 있어요.</p>
+    <div class="row" style="width:100%;max-width:380px"><input type="text" id="key" placeholder="XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX" autocomplete="off"><button class="btn small" id="unlockBtn" style="width:100%">잠금 해제</button></div>
+  </div>`;
+}
+function fakeDetail(){ return `<h3>🕒 언제 가장 많이 이야기할까</h3><div style="height:120px;background:linear-gradient(90deg,#ffd9cf,#ff6b5b,#ffd9cf);border-radius:10px"></div><h3>📈 월별 대화량</h3><div class="months">${[30,50,80,40,90,70,100,60].map(v=>`<div style="height:${v}%"></div>`).join('')}</div><h3>🤣 ㅋㅋ 온도</h3><ul class="list"><li><span>●●●</span><span>ㅋ 평균 4.2개</span></li><li><span>●●●</span><span>ㅋ 평균 3.1개</span></li></ul><h3>💌 애정 표현</h3><ul class="list"><li><span>●●●</span><span>132번</span></li><li><span>●●●</span><span>98번</span></li></ul>`; }
+
+function detailHTML(){
+  const r=R; const N=r.names.slice(0, r.group? 8 : 2);
+  const maxH = Math.max(1,...r.heat.flat());
+  let heat = `<div class="heat"><div class="lb"></div>${Array.from({length:24},(_,i)=>`<div class="lb" style="justify-content:center">${i%6===0?i:''}</div>`).join('')}`;
+  for(let d=0;d<7;d++){ heat += `<div class="lb">${DAYS[d]}</div>`; for(let hh=0;hh<24;hh++){ const v=r.heat[d][hh]/maxH; heat += `<div title="${DAYS[d]} ${hh}시 ${r.heat[d][hh]}개" style="background:rgba(255,107,91,${v?(.08+v*.92).toFixed(2):0.04})"></div>`; } }
+  heat += `</div>`;
+  const hourTot = Array(24).fill(0); r.heat.forEach(row=>row.forEach((v,i)=>hourTot[i]+=v)); const peakH = hourTot.indexOf(Math.max(...hourTot));
+  const dayTot = r.heat.map(row=>row.reduce((x,y)=>x+y,0)); const peakD = dayTot.indexOf(Math.max(...dayTot));
+  const maxM = Math.max(1,...r.months.map(m=>m[1]));
+  const months = r.months.slice(-18);
+  const per = (f,suffix='',dec=0) => `<ul class="list">${N.map((n,i)=>`<li><span><b style="color:${COLORS[i%8]}">●</b> ${esc(nm(n))}</span><span>${f(r.users[n]).toFixed? (+f(r.users[n]).toFixed(dec)).toLocaleString() : f(r.users[n])}${suffix}</span></li>`).join('')}</ul>`;
+  const U = n=>r.users[n];
+  let h = '';
+  h += `<h3>🕒 1. 언제 가장 많이 이야기할까</h3>${heat}<p class="sub">가장 활발한 시간은 <b>${DAYS[peakD]}요일</b>, <b>${peakH}시</b>대예요.</p>`;
+  h += `<h3>📈 2. 월별 대화량</h3><div class="months">${months.map(m=>`<div title="${m[0]} ${m[1]}개" style="height:${Math.max(2,m[1]/maxM*100)}%"></div>`).join('')}</div><div class="who"><span>${esc(months[0][0])}</span><span>${esc(months[months.length-1][0])}</span></div>`;
+  if(months.length>=2){ const l=months[months.length-1][1], p=months[months.length-2][1]; const ch=Math.round((l-p)/Math.max(1,p)*100); h+=`<p class="sub">3. 최근 달은 그 전 달보다 대화가 <b>${ch>=0?ch+'% 늘었어요':(-ch)+'% 줄었어요'}</b>. (마지막 달은 진행 중일 수 있어요)</p>`; }
+  h += `<h3>🔥 4. 가장 뜨거웠던 날 TOP 5</h3><ul class="list">${r.topDays.map(([d,c],i)=>`<li><span>${i+1}. ${esc(d)}</span><span>${c.toLocaleString()}개</span></li>`).join('')}</ul>`;
+  h += `<h3>📅 5. 대화한 날 비율</h3><p>${r.days}일 중 <b>${r.activeDays}일</b> 대화했어요 (${pct(r.activeDays,r.days)}%). 하루 평균 <b>${Math.round(r.total/r.days)}개</b>.</p>`;
+  h += `<h3>🤣 6. ㅋㅋ 온도 (ㅋ을 평균 몇 개 치나)</h3>${per(u=>u.kk?u.kkLen/u.kk:0,'개',1)}`;
+  h += `<h3>😂 7. 웃음 횟수 (ㅋㅋ/ㅎㅎ 포함 메시지)</h3>${per(u=>u.kk+u.hh,'번')}`;
+  h += `<h3>💌 8. 애정·칭찬 표현 (보고싶다, 좋아, 고마워, 귀여워 등)</h3>${per(u=>u.aff,'번')}`;
+  h += `<h3>🙏 9. 사과 표현 (미안, 죄송)</h3>${per(u=>u.sorry,'번')}`;
+  h += `<h3>❓ 10. 질문을 더 많이 하는 쪽 (관심의 신호)</h3>${per(u=>u.q,'번')}`;
+  h += `<h3>🌙 11. 새벽(0~5시) 메시지</h3>${per(u=>u.night,'개')}`;
+  h += `<h3>📝 12. 평균 메시지 길이</h3>${per(u=>u.chars/Math.max(1,u.n-u.photo-u.emo),'자',1)}`;
+  h += `<h3>📜 13. 장문(80자 이상) 보낸 횟수</h3>${per(u=>u.longMsg,'번')}`;
+  h += `<h3>💣 14. 연속 톡 최고 기록 (상대 답 없이 연달아)</h3>${per(u=>u.burstMax,'개')}`;
+  h += `<h3>🖼️ 15. 사진·동영상 / 이모티콘</h3><ul class="list">${N.map((n,i)=>`<li><span><b style="color:${COLORS[i%8]}">●</b> ${esc(nm(n))}</span><span>📷 ${U(n).photo} · 😀 ${U(n).emo}</span></li>`).join('')}</ul>`;
+  h += `<h3>🫥 16. 삭제한 메시지</h3>${per(u=>u.del,'개')}`;
+  h += `<h3>🚪 17. 대화를 끝내는 쪽 (마지막 말을 하는 사람)</h3>${per(u=>u.ends,'번')}`;
+  h += `<h3>⏳ 18. 가장 길었던 답장 공백 TOP 3</h3><ul class="list">${r.ghosts.length? r.ghosts.map(g=>`<li><span>${esc(nm(g.who))} → ${esc(nm(g.to))}</span><span>${fmtMin(g.min)} 뒤 답장 · ${g.t.getMonth()+1}/${g.t.getDate()}</span></li>`).join('') : '<li><span>2시간 넘게 기다린 답장이 없어요 👏</span><span></span></li>'}</ul>`;
+  h += `<h3>🗣️ 19. 자주 쓰는 말 TOP 10</h3>${N.map((n,i)=>`<p><b style="color:${COLORS[i%8]}">${esc(nm(n))}</b></p><div class="chips">${U(n).topWords.map(([w,c])=>`<span>${esc(w)} ${c}</span>`).join('')||'<span>-</span>'}</div>`).join('')}`;
+  h += `<h3>🧠 20. 관계 해석</h3><div class="stat">${interpret()}</div>`;
+  return h;
+}
+
+function interpret(){
+  const r=R; if(r.group){ const top=r.names[0], tu=r.users[top]; return `<p>이 방의 대화 ${pct(tu.n,r.total)}%를 <b>${esc(nm(top))}</b>님이 이끌고 있어요. ${r.names.length}명 중 상위 3명이 전체의 ${pct(r.names.slice(0,3).reduce((s,n)=>s+r.users[n].n,0),r.total)}%를 말했어요.</p><p>선톡이 가장 많은 사람은 방이 조용할 때 분위기를 살리는 역할이에요. 답장 번개 1위는 이 방의 '알림 켜둔 사람'일 확률이 높아요.</p>`; }
+  const [a,b]=r.names, A=r.users[a], B=r.users[b]; const out=[];
+  const qMore = A.q>=B.q? a:b; const affMore = A.aff>=B.aff? a:b; const fast = (A.med??1e9)<=(B.med??1e9)? a:b;
+  out.push(`<p>관계 온도 <b>${r.temp}℃</b>, 유형은 <b>${esc(r.type.name)}</b>이에요.</p>`);
+  out.push(`<p>먼저 연락하는 쪽은 <b>${esc(nm(r.leader))}</b>(${Math.round(r.leadShare*100)}%), 답장이 더 빠른 쪽은 <b>${esc(nm(fast))}</b>예요. ${r.leader===fast? '연락도 먼저, 답장도 빠른 쪽이 대화에 더 적극적이에요.' : '한 사람은 먼저 다가가고, 다른 사람은 빠르게 받아 주는 균형 잡힌 구조예요.'}</p>`);
+  out.push(`<p>질문은 <b>${esc(nm(qMore))}</b> 쪽이 더 많이 해요. 질문은 상대에게 궁금한 게 많다는 신호로 자주 해석돼요. 애정·칭찬 표현은 <b>${esc(nm(affMore))}</b> 쪽이 더 많아요.</p>`);
+  const kkA = A.kk?A.kkLen/A.kk:0, kkB=B.kk?B.kkLen/B.kk:0;
+  if(Math.abs(kkA-kkB)>=1) out.push(`<p>ㅋ을 더 길게 치는 쪽은 <b>${esc(nm(kkA>kkB?a:b))}</b>예요. 상대 말에 더 크게 반응해 주고 있어요.</p>`);
+  out.push(`<p class="sub">통계로 본 경향일 뿐, 마음을 판정하지는 않아요. 대화 맥락이 가장 정확해요.</p>`);
+  return out.join('');
+}
+
+/* ===== 결과 카드 ===== */
+function drawCard(){
+  const c=$('#cv'), x=c.getContext('2d'); const r=R; const W=1080,H=1350;
+  const g=x.createLinearGradient(0,0,W,H); g.addColorStop(0,'#ff8a6b'); g.addColorStop(1,'#ff4f7a'); x.fillStyle=g; x.fillRect(0,0,W,H);
+  x.fillStyle='rgba(255,255,255,.12)'; x.beginPath(); x.arc(940,180,260,0,7); x.fill(); x.beginPath(); x.arc(120,1240,220,0,7); x.fill();
+  const F='"Apple SD Gothic Neo","Noto Sans KR",sans-serif';
+  x.fillStyle='#fff'; x.textAlign='center';
+  x.font=`700 44px ${F}`; x.fillText(r.group?'우리 단톡방 활기 온도':'우리 사이 온도', W/2, 170);
+  x.font=`800 230px ${F}`; x.fillText(r.temp+'℃', W/2, 420);
+  x.font=`800 64px ${F}`; x.fillText(r.type.name, W/2, 530);
+  // 정보 박스
+  x.fillStyle='rgba(255,255,255,.95)'; roundRect(x,80,600,920,560,48); x.fill();
+  x.fillStyle='#2a2220'; x.textAlign='left';
+  const rows = [];
+  if(!r.group){ const [a,b]=r.names, A=r.users[a], B=r.users[b]; const st=A.starts+B.starts||1;
+    rows.push(['🙋 선톡', `${nm(a)} ${pct(A.starts,st)}% · ${nm(b)} ${pct(B.starts,st)}%`]);
+    rows.push(['⚡ 답장', `${nm(a)} ${fmtMin(A.med)} · ${nm(b)} ${fmtMin(B.med)}`]);
+    rows.push(['💬 말한 양', `${nm(a)} ${pct(A.n,A.n+B.n)}% · ${nm(b)} ${pct(B.n,A.n+B.n)}%`]);
+  } else { rows.push(['👑 수다왕', nm(r.names[0])]); const s=[...r.names].sort((p,q)=>r.users[q].starts-r.users[p].starts); rows.push(['🙋 선톡왕', nm(s[0])]); rows.push(['👥 인원', r.names.length+'명']); }
+  rows.push(['📅 기간', `${r.days}일 · ${r.total.toLocaleString()}개`]);
+  rows.forEach((rw,i)=>{ const y=710+i*120; x.font=`700 40px ${F}`; x.fillStyle='#7a6d68'; x.fillText(rw[0],140,y); x.font=`800 44px ${F}`; x.fillStyle='#2a2220'; x.textAlign='right'; x.fillText(fit(x,rw[1],600),940,y); x.textAlign='left'; });
+  x.textAlign='center'; x.fillStyle='#fff'; x.font=`700 36px ${F}`; x.fillText('카톡으로 재는 우리 사이 · ediiekim86-rgb.github.io/talk', W/2, 1260);
+}
+function fit(x,s,w){ s=String(s); while(x.measureText(s).width>w && s.length>4) s=s.slice(0,-2)+'…'; return s; }
+function roundRect(x,a,b,w,h,r){ x.beginPath(); x.moveTo(a+r,b); x.arcTo(a+w,b,a+w,b+h,r); x.arcTo(a+w,b+h,a,b+h,r); x.arcTo(a,b+h,a,b,r); x.arcTo(a,b,a+w,b,r); x.closePath(); }
+
+/* ===== 파일 처리 ===== */
+async function readFile(f){
+  if(/\.zip$/i.test(f.name) || f.type==='application/zip'){
+    if(!window.JSZip){ await new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'; s.onload=ok; s.onerror=no; document.head.appendChild(s); }); }
+    const z = await JSZip.loadAsync(f); const ents = Object.values(z.files).filter(e=>!e.dir && /\.(txt|csv)$/i.test(e.name));
+    if(!ents.length) throw new Error('zip 안에 대화 파일이 없어요');
+    ents.sort((a,b)=>(b._data?.uncompressedSize||0)-(a._data?.uncompressedSize||0));
+    return await ents[0].async('string');
+  }
+  const buf = await f.arrayBuffer();
+  let t = new TextDecoder('utf-8').decode(buf);
+  if((t.match(/�/g)||[]).length > 20){ try{ t = new TextDecoder('euc-kr').decode(buf); }catch(e){} }
+  return t;
+}
+function run(text){
+  const p = parseChat(text); const r = analyze(p);
+  if(!r){ toast('카톡 대화 형식을 찾지 못했어요. 내보내기 파일인지 확인해 주세요'); return; }
+  R=r; mask=false; $('#intro').classList.add('hide'); $('#result').classList.remove('hide'); render(); window.scrollTo(0,0);
+}
+$('#file').onchange = async e => { const f=e.target.files[0]; if(!f) return; try{ run(await readFile(f)); }catch(err){ toast(err.message||'파일을 읽지 못했어요'); } e.target.value=''; };
+const dz=$('#drop');
+['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('on');}));
+['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('on');}));
+dz.addEventListener('drop',async e=>{ const f=e.dataTransfer.files[0]; if(f){ try{ run(await readFile(f)); }catch(err){ toast(err.message); } } });
+
+/* ===== 예시 대화 ===== */
+$('#demo').onclick=()=>{
+  const A='지우', B='민준'; const L=['--------------- 2026년 9월 1일 화요일 ---------------'];
+  const pick=a=>a[Math.floor(rnd()*a.length)]; let seed=7; const rnd=()=>{ seed=(seed*9301+49297)%233280; return seed/233280; };
+  const linesA=['오늘 뭐해?','ㅋㅋㅋㅋㅋ 진짜?','점심 뭐 먹었어','나 방금 퇴근함','이거 봐봐 ㅋㅋㅋ','주말에 시간 돼?','고마워 ㅎㅎ','보고싶다','사진','잘자 굿밤','헐 대박','그 영화 봤어?','이모티콘'];
+  const linesB=['ㅋㅋㅋ 나 지금 카페','응응 좋아','김치찌개 먹었지','수고했어!','ㅋㅋㅋㅋㅋㅋㅋ 미쳤다','토요일 괜찮아','나도 보고싶어','이모티콘','너도 잘자','어 봤어 완전 재밌던데','사진','뭐하고 있었어?','미안 늦게 봤다'];
+  let d=new Date(2026,8,1);
+  for(let day=0; day<75; day++){
+    if(day>0){ d=new Date(2026,8,1+day); L.push(`--------------- ${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 ${DAYS[d.getDay()]}요일 ---------------`); }
+    if(rnd()<.12) continue;
+    let h=9+Math.floor(rnd()*13), m=Math.floor(rnd()*60); let who=rnd()<.62?A:B; const n=6+Math.floor(rnd()*28);
+    for(let i=0;i<n;i++){ const ap=h<12?'오전':'오후'; const hh=h%12===0?12:h%12; L.push(`[${who}] [${ap} ${hh}:${String(m).padStart(2,'0')}] ${who===A?pick(linesA):pick(linesB)}`); m+=Math.floor(rnd()*(who===A?4:6))+ (rnd()<.05?90:0); while(m>=60){m-=60;h++;} if(h>23) break; if(rnd()<.7) who = who===A?B:A; }
+  }
+  run(`${B} 님과 카카오톡 대화\n저장한 날짜 : 2026-11-15 22:10:00\n\n`+L.join('\n'));
+};
+if(new URLSearchParams(location.search).has('demo')) $('#demo').click();
+</script>
+</body>
+</html>
