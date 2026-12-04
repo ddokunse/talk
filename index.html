@@ -115,6 +115,8 @@ canvas{max-width:100%;border-radius:14px}
 /* ===== 설정 ===== */
 const GUMROAD_PRODUCT_ID = "a-KulPNz9o22l7qMJya4dA==";
 const GUMROAD_URL = "https://ediiekim.gumroad.com/l/talk-report";
+const PAYHIP_URL="https://payhip.com/b/1aUsW";
+const CODE_HASH="959cdd63ea8cd857d5d2b56b55aa3982b64ce2f43314551e31b6c1c45236beee";
 const PRICE_TEXT = "$2.99 (약 4,000원)";
 
 /* ===== 유틸 ===== */
@@ -269,7 +271,8 @@ function scoreIt(r){
 /* ===== 잠금 ===== */
 const LKEY='talkreport_license';
 const isUnlocked = () => !!localStorage.getItem(LKEY);
-async function verifyKey(key){
+async function sha256(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
+async function verifyKey(key){ if(key&&(await sha256(key.trim().toUpperCase()))===CODE_HASH){localStorage.setItem(LKEY,key.trim());return true;}
   key = key.trim(); if(!key) return false;
   try{
     const body = new URLSearchParams({product_id:GUMROAD_PRODUCT_ID, license_key:key, increment_uses_count:'true'});
@@ -312,6 +315,7 @@ function render(){
     <p class="sub">카드에는 대화 내용이 들어가지 않아요. 이름이 싫으면 위에서 '이름 가리기'를 켜 주세요.</p></div>`;
   // 상세
   h += `<div class="card ${isUnlocked()?'':'lock'}" id="detail"><h2>📊 상세 리포트 · 20개 항목</h2>${isUnlocked()? detailHTML() : lockedHTML()}</div>`;
+  h += `<a class="card" href="https://ediiekim86-rgb.github.io/saju/" style="display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit"><div style="font-size:34px">🐐</div><div><b>2027년, 우리 둘의 운세는?</b><div class="sub">생년월일로 보는 2027 정미년 운세 점수 (무료)</div></div></a>`;
   el.innerHTML = h;
   $('#back').onclick=()=>{ $('#result').classList.add('hide'); $('#intro').classList.remove('hide'); R=null; window.scrollTo(0,0); };
   $('#mask').onchange=e=>{ mask=e.target.checked; render(); };
@@ -325,9 +329,9 @@ function lockedHTML(){
   return `<div class="blur">${fakeDetail()}</div><div class="over">
     <div style="font-size:30px">🔒</div><b style="font-size:18px">상세 리포트 열기 · ${PRICE_TEXT}</b>
     <p class="sub">시간대 히트맵 · 월별 추이 · 가장 뜨거웠던 날 · ㅋㅋ 온도 · 애정 표현 횟수 · 질문 많이 하는 쪽 · 새벽 대화 · 가장 길었던 답장 공백 · 대화 끝내는 쪽 · 연속 톡 기록 · 자주 쓰는 말 TOP 10 · 관계 해석 등</p>
-    <a class="btn" href="${GUMROAD_URL}" target="_blank" rel="noopener">키 받으러 가기</a>
-    <p class="sub" style="margin-top:12px">결제 후 이메일로 받은 라이선스 키를 넣어 주세요. 한 번 열면 다른 대화도 계속 볼 수 있어요.</p>
-    <div class="row" style="width:100%;max-width:380px"><input type="text" id="key" placeholder="XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX" autocomplete="off"><button class="btn small" id="unlockBtn" style="width:100%">잠금 해제</button></div>
+    <a class="btn" href="${PAYHIP_URL}" target="_blank" rel="noopener">코드 받으러 가기 (카드·PayPal)</a>
+    <p class="sub" style="margin-top:12px">결제하면 바로 받는 잠금 해제 코드를 넣어 주세요. 한 번 열면 다른 대화도 계속 볼 수 있어요.</p>
+    <div class="row" style="width:100%;max-width:380px"><input type="text" id="key" placeholder="TALK-XXXXXXXX-XXXXXXXX" autocomplete="off"><button class="btn small" id="unlockBtn" style="width:100%">잠금 해제</button></div>
   </div>`;
 }
 function fakeDetail(){ return `<h3>🕒 언제 가장 많이 이야기할까</h3><div style="height:120px;background:linear-gradient(90deg,#ffd9cf,#ff6b5b,#ffd9cf);border-radius:10px"></div><h3>📈 월별 대화량</h3><div class="months">${[30,50,80,40,90,70,100,60].map(v=>`<div style="height:${v}%"></div>`).join('')}</div><h3>🤣 ㅋㅋ 온도</h3><ul class="list"><li><span>●●●</span><span>ㅋ 평균 4.2개</span></li><li><span>●●●</span><span>ㅋ 평균 3.1개</span></li></ul><h3>💌 애정 표현</h3><ul class="list"><li><span>●●●</span><span>132번</span></li><li><span>●●●</span><span>98번</span></li></ul>`; }
