@@ -7,7 +7,7 @@
 <meta name="description" content="카카오톡 대화 내보내기 파일로 관계 온도, 선톡 비율, 답장 속도, ㅋㅋ 온도를 분석해요. 대화는 서버로 가지 않고 내 폰·PC 브라우저 안에서만 분석됩니다.">
 <meta property="og:title" content="우리 사이 리포트 · 카톡 관계 온도 재기">
 <meta property="og:description" content="누가 먼저 연락할까? 답장은 누가 더 빠를까? 카톡 대화로 재는 우리 사이 온도. 대화는 서버로 가지 않아요.">
-<meta property="og:image" content="https://ediiekim86-rgb.github.io/talk/og.png">
+<meta property="og:image" content="https://ddokunse.github.io/talk/og.png">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#ff6b5b">
 <style>
@@ -315,7 +315,7 @@ function render(){
     <p class="sub">카드에는 대화 내용이 들어가지 않아요. 이름이 싫으면 위에서 '이름 가리기'를 켜 주세요.</p></div>`;
   // 상세
   h += `<div class="card ${isUnlocked()?'':'lock'}" id="detail"><h2>📊 상세 리포트 · 20개 항목</h2>${isUnlocked()? detailHTML() : lockedHTML()}</div>`;
-  h += `<a class="card" href="https://ediiekim86-rgb.github.io/saju/" style="display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit"><div style="font-size:34px">🐐</div><div><b>2027년, 우리 둘의 운세는?</b><div class="sub">생년월일로 보는 2027 정미년 운세 점수 (무료)</div></div></a>`;
+  h += `<a class="card" href="https://ddokunse.github.io/saju/" style="display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit"><div style="font-size:34px">🐐</div><div><b>2027년, 우리 둘의 운세는?</b><div class="sub">생년월일로 보는 2027 정미년 운세 점수 (무료)</div></div></a>`;
   el.innerHTML = h;
   $('#back').onclick=()=>{ $('#result').classList.add('hide'); $('#intro').classList.remove('hide'); R=null; window.scrollTo(0,0); };
   $('#mask').onchange=e=>{ mask=e.target.checked; render(); };
@@ -406,7 +406,7 @@ function drawCard(){
   } else { rows.push(['👑 수다왕', nm(r.names[0])]); const s=[...r.names].sort((p,q)=>r.users[q].starts-r.users[p].starts); rows.push(['🙋 선톡왕', nm(s[0])]); rows.push(['👥 인원', r.names.length+'명']); }
   rows.push(['📅 기간', `${r.days}일 · ${r.total.toLocaleString()}개`]);
   rows.forEach((rw,i)=>{ const y=710+i*120; x.font=`700 40px ${F}`; x.fillStyle='#7a6d68'; x.fillText(rw[0],140,y); x.font=`800 44px ${F}`; x.fillStyle='#2a2220'; x.textAlign='right'; x.fillText(fit(x,rw[1],600),940,y); x.textAlign='left'; });
-  x.textAlign='center'; x.fillStyle='#fff'; x.font=`700 36px ${F}`; x.fillText('카톡으로 재는 우리 사이 · ediiekim86-rgb.github.io/talk', W/2, 1260);
+  x.textAlign='center'; x.fillStyle='#fff'; x.font=`700 36px ${F}`; x.fillText('카톡으로 재는 우리 사이 · ddokunse.github.io/talk', W/2, 1260);
 }
 function fit(x,s,w){ s=String(s); while(x.measureText(s).width>w && s.length>4) s=s.slice(0,-2)+'…'; return s; }
 function roundRect(x,a,b,w,h,r){ x.beginPath(); x.moveTo(a+r,b); x.arcTo(a+w,b,a+w,b+h,r); x.arcTo(a+w,b+h,a,b+h,r); x.arcTo(a,b+h,a,b,r); x.arcTo(a,b,a+w,b,r); x.closePath(); }
